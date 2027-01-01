@@ -16,6 +16,7 @@ web/node_modules/
 web/.next/
 web/out/
 web/.turbo/
+*.tsbuildinfo
 
 # IDE / OS
 .vscode/
