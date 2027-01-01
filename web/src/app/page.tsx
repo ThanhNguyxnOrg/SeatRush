@@ -2,6 +2,9 @@ import Link from "next/link";
 import { DEMO_EVENT, DEMO_SECTIONS, buildDemoSeatMap } from "@/lib/demo-data";
 import { API_BASE, formatMoney, type EventItem } from "@/lib/types";
 
+const HERO_PHOTO =
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Energetic_guitarist_performs_on_stage_during_a_lively_music_festival_at_night%2C_surrounded_by_vibrant_lights_and_excited_fans.jpg/1280px-Energetic_guitarist_performs_on_stage_during_a_lively_music_festival_at_night%2C_surrounded_by_vibrant_lights_and_excited_fans.jpg";
+
 async function loadEvents(): Promise<{ events: EventItem[]; live: boolean }> {
   try {
     const res = await fetch(`${API_BASE}/api/v1/events`, {
@@ -15,14 +18,14 @@ async function loadEvents(): Promise<{ events: EventItem[]; live: boolean }> {
       }
     }
   } catch {
-    // Fall back to sandbox preview when Go API is offline.
+    // Fall back to interactive sandbox when Go API isn't running locally.
   }
   return { events: [DEMO_EVENT], live: false };
 }
 
 export default async function HomePage() {
   const { events, live } = await loadEvents();
-  const primaryEvent = events[0];
+  const primary = events[0];
   const sample = buildDemoSeatMap();
 
   const sectionCounts = DEMO_SECTIONS.map((sec) => {
@@ -33,22 +36,22 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen">
-      {/* Ink Masthead */}
-      <header className="wf-band-ink border-b-2 border-[var(--color-ink)]">
-        <div className="wf-container flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="text-base font-extrabold tracking-tight text-[var(--color-paper)]">
+      {/* Ink Nav */}
+      <header className="bg-[var(--color-ink)] text-[var(--color-paper)]">
+        <div className="op-container flex h-16 items-center justify-between gap-4">
+          <Link href="/" className="op-display text-lg tracking-tight text-[var(--color-paper)]">
             SeatRush
           </Link>
-          <nav className="flex items-center gap-6 text-sm font-medium">
+          <nav className="flex items-center gap-6">
             <Link
-              href={`/events/${primaryEvent.id}/queue`}
-              className="hidden text-[var(--color-paper)] underline-offset-4 hover:underline sm:inline"
+              href={`/events/${primary.id}/queue`}
+              className="hidden text-sm font-semibold text-[var(--color-paper)] hover:underline sm:inline"
             >
               Waiting room
             </Link>
             <Link
-              href={`/events/${primaryEvent.id}`}
-              className="hidden text-[var(--color-paper)] underline-offset-4 hover:underline sm:inline"
+              href={`/events/${primary.id}`}
+              className="hidden text-sm font-semibold text-[var(--color-paper)] hover:underline sm:inline"
             >
               Seat map
             </Link>
@@ -56,202 +59,184 @@ export default async function HomePage() {
               href="https://github.com/ThanhNguyxnOrg/SeatRush"
               target="_blank"
               rel="noreferrer"
-              className="hidden text-[var(--color-paper)] underline-offset-4 hover:underline sm:inline"
+              className="hidden text-sm font-semibold text-[var(--color-paper)] hover:underline sm:inline"
             >
               GitHub
             </a>
-            <Link
-              href={`/events/${primaryEvent.id}/queue`}
-              className="inline-flex h-10 items-center border-2 border-[var(--color-paper)] px-4 text-xs font-extrabold text-[var(--color-paper)] hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)]"
-            >
-              Enter queue
+            <Link href={`/events/${primary.id}/queue`} className="op-btn op-btn-primary">
+              Tickets
             </Link>
           </nav>
         </div>
       </header>
 
-      {/* Hero Stage */}
-      <section className="py-12 sm:py-16 lg:py-20">
-        <div className="wf-container grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center">
-          <div className="min-w-0">
-            <h1 className="max-w-[14ch] text-4xl font-extrabold leading-[0.98] tracking-[var(--tracking-display)] sm:text-6xl">
-              Every seat held once.
-            </h1>
-            <p className="mt-6 max-w-md text-base leading-relaxed text-[var(--color-ink-2)]">
-              PostgreSQL owns every seat invariant; Redis queues the crowd fairly.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={`/events/${primaryEvent.id}/queue`} className="wf-btn wf-btn-primary">
-                Enter waiting room
-              </Link>
-              <Link href={`/events/${primaryEvent.id}`} className="wf-btn">
-                Open seat map
-              </Link>
-            </div>
-          </div>
-
-          {/* Signature Live Departure Plate */}
-          <div
-            className="wf-plate"
-            style={{ boxShadow: "var(--shadow-card)" }}
-          >
-            <div className="flex items-center justify-between border-b-2 border-[var(--color-ink)] px-5 py-3">
-              <span className="text-sm font-extrabold">{primaryEvent.venue_name}</span>
-              <span className="text-xs font-medium text-[var(--color-accent)]">
-                {live ? "Live Go API" : "Interactive sandbox"}
-              </span>
-            </div>
-
-            <div className="wf-band-ink divide-y divide-[var(--color-ink-rule)] px-5 py-1">
-              {sectionCounts.map((sec) => (
-                <div key={sec.id} className="flex items-baseline justify-between py-3.5 text-sm">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="inline-block h-2.5 w-2.5 border border-[var(--color-paper)]"
-                      style={{
-                        background:
-                          sec.name === "VIP"
-                            ? "var(--color-accent-2)"
-                            : sec.name === "Floor"
-                            ? "var(--color-accent)"
-                            : "var(--color-paper)",
-                      }}
-                    />
-                    <span className="font-medium">{sec.name}</span>
-                  </div>
-                  <div className="flex items-baseline gap-5">
-                    <span className="text-xs text-[var(--color-rule)]">{sec.open} open</span>
-                    <span className="wf-figure-amber text-base">
-                      {formatMoney(sec.price_cents, sec.currency)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="bg-[var(--color-accent-2)] px-5 py-5 text-[var(--color-ink)]">
-              <div className="text-xs font-medium">Inventory invariant</div>
-              <div className="mt-1 text-2xl font-extrabold leading-tight">
-                0 oversold seats
-              </div>
-              <div className="mt-1 text-xs font-medium">
-                Atomic SQL update and partial unique index on active holds.
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t-2 border-[var(--color-ink)] px-5 py-2.5 text-xs text-[var(--color-muted)]">
-              <span className="font-medium text-[var(--color-accent)]">Sale open</span>
-              <span>{primaryEvent.name}</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Departure Board Ink Band */}
-      <section className="wf-band-ink py-14 sm:py-16">
-        <div className="wf-container">
-          <div className="flex flex-col justify-between gap-4 border-b-2 border-[var(--color-paper)] pb-5 sm:flex-row sm:items-end">
-            <div>
-              <h2 className="text-3xl font-extrabold leading-none tracking-[var(--tracking-display)] sm:text-4xl">
-                Sale board
-              </h2>
-              <p className="mt-2 text-sm text-[var(--color-rule)]">
-                Current section capacity, unit price, and hold policy for this event.
-              </p>
-            </div>
-            <Link
-              href={`/events/${primaryEvent.id}`}
-              className="text-sm font-extrabold text-[var(--color-accent-2)] underline underline-offset-4 hover:text-[var(--color-paper)]"
-            >
-              Inspect live grid
+      {/* Full-bleed Photographic Concert Hero */}
+      <section className="op-photo-pass op-grain relative min-h-[540px] sm:min-h-[600px]">
+        <img
+          src={HERO_PHOTO}
+          alt="Guitarist playing on stage under warm festival lights at night"
+          width={2300}
+          height={1530}
+          className="absolute inset-0 h-full w-full object-cover object-[45%_35%]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, oklch(17% 0.008 60 / 0.35) 0%, oklch(17% 0.008 60 / 0.78) 68%, oklch(17% 0.008 60 / 0.94) 100%)",
+          }}
+        />
+        <div className="op-container relative z-10 flex min-h-[540px] flex-col justify-end py-14 sm:min-h-[600px] sm:py-20">
+          <h1 className="op-display max-w-[16ch] text-4xl text-[var(--color-paper)] sm:text-6xl lg:text-7xl">
+            Doors open. Zero oversell.
+          </h1>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-[var(--color-paper)]/90 sm:text-lg">
+            PostgreSQL holds every seat once; Redis keeps the line fair.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href={`/events/${primary.id}/queue`} className="op-btn op-btn-primary">
+              Enter waiting room
+            </Link>
+            <Link href={`/events/${primary.id}`} className="op-btn op-btn-light">
+              Open seat map
             </Link>
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead>
-                <tr className="border-b-2 border-[var(--color-paper)] text-xs font-medium text-[var(--color-rule)]">
-                  <th className="py-3 pr-4">Section</th>
-                  <th className="py-3 pr-4">Available</th>
-                  <th className="py-3 pr-4">Price</th>
-                  <th className="py-3 pr-4">Hold window</th>
-                  <th className="py-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--color-ink-rule)]">
-                {sectionCounts.map((sec) => (
-                  <tr key={sec.id}>
-                    <td className="py-4 pr-4 font-extrabold">{sec.name}</td>
-                    <td className="py-4 pr-4 text-[var(--color-rule)]">
-                      {sec.open} of {sec.total}
-                    </td>
-                    <td className="py-4 pr-4 text-xl wf-figure-amber">
-                      {formatMoney(sec.price_cents, sec.currency)}
-                    </td>
-                    <td className="py-4 pr-4 text-[var(--color-rule)]">5 min TTL</td>
-                    <td className="py-4 text-right">
-                      <span className="inline-block bg-[var(--color-accent-2)] px-2.5 py-1 text-xs font-extrabold text-[var(--color-ink)]">
-                        On sale
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </div>
       </section>
 
-      {/* Route as Three Bordered Plates */}
-      <section className="py-14 sm:py-16">
-        <div className="wf-container">
-          <h2 className="text-2xl font-extrabold tracking-[var(--tracking-display)] sm:text-3xl">
-            How a ticket clears
-          </h2>
-          <div className="mt-8 grid gap-0 md:grid-cols-3">
-            {[
-              {
-                step: "01",
-                title: "Join the line",
-                desc: "Redis sorted sets assign strict FIFO position and issue a signed Admission Token.",
-              },
-              {
-                step: "02",
-                title: "Hold atomically",
-                desc: "PostgreSQL updates sorted seat rows together; overlapping buyers receive 409 Conflict.",
-              },
-              {
-                step: "03",
-                title: "Reconcile and issue",
-                desc: "Outbox relay, expiration reaper, and payment reconciliation recover from worker crashes.",
-              },
-            ].map((item, idx) => (
-              <div
-                key={item.step}
-                className={`wf-plate p-6 ${idx > 0 ? "md:-ml-[2px] -mt-[2px] md:mt-0" : ""}`}
-              >
-                <div className="text-3xl font-extrabold text-[var(--color-accent)]">{item.step}</div>
-                <h3 className="mt-4 text-lg font-extrabold">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--color-ink-2)]">{item.desc}</p>
+      {/* Physical Two-Pass Concert Ticket Bill */}
+      <section className="py-16 sm:py-20">
+        <div className="op-container">
+          <div className="mb-10 border-t-4 border-[var(--color-ink)] pt-4" />
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center">
+            <div className="min-w-0">
+              <h2 className="op-display text-3xl text-[var(--color-ink)] sm:text-5xl">
+                Your seat, from this page.
+              </h2>
+              <p className="mt-4 max-w-sm text-base leading-relaxed text-[var(--color-ink-2)]">
+                {live
+                  ? "Connected directly to the Go API, Redis waiting room, and PostgreSQL inventory."
+                  : "Interactive sandbox preview wired to the exact reservation and recovery flow."}
+              </p>
+              <div className="mt-7">
+                <Link href={`/events/${primary.id}/queue`} className="op-btn op-btn-secondary">
+                  See the queue
+                </Link>
               </div>
-            ))}
+            </div>
+
+            {/* Printed Two-Pass Ticket */}
+            <div className="op-grain relative grid overflow-hidden sm:grid-cols-[1fr_140px]">
+              <div className="op-pass-2 flex flex-col justify-between p-6 sm:p-9">
+                <div className="flex items-baseline justify-between gap-4 text-xs font-semibold">
+                  <span>{primary.venue_name}</span>
+                  <span>{live ? "Live API" : "Demo bill"}</span>
+                </div>
+                <div className="my-10">
+                  <div className="op-display text-3xl text-[var(--color-ink)] sm:text-5xl">
+                    {primary.name}
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-4 border-t-2 border-[var(--color-ink)] pt-4">
+                  <div>
+                    <div className="op-label text-xs text-[var(--color-ink-2)]">Oversold</div>
+                    <div className="op-display mt-1 text-2xl sm:text-3xl">0</div>
+                  </div>
+                  <div>
+                    <div className="op-label text-xs text-[var(--color-ink-2)]">Hold TTL</div>
+                    <div className="op-display mt-1 text-2xl sm:text-3xl">5m</div>
+                  </div>
+                  <div>
+                    <div className="op-label text-xs text-[var(--color-ink-2)]">From</div>
+                    <div className="op-display mt-1 text-2xl sm:text-3xl">$65</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="op-pass-1 flex flex-row items-center justify-between border-t-4 border-[var(--color-ink)] px-5 py-4 sm:flex-col sm:border-l-[6px] sm:border-t-0 sm:py-8">
+                <span className="op-display text-lg tracking-wide text-[var(--color-ink)] sm:[writing-mode:vertical-rl] sm:rotate-180 sm:text-2xl">
+                  Admit one
+                </span>
+                <span className="op-label text-xs font-semibold text-[var(--color-ink)]">
+                  Feb 14
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Minimal Footer */}
-      <footer className="border-t-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] py-8">
-        <div className="wf-container flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--color-muted)]">
-          <span className="font-extrabold text-[var(--color-ink)]">SeatRush</span>
-          <span>Target goals: 0 oversold seats, 1 winner per seat, 10k+ benchmark VUs, 99.9% SLO.</span>
-          <a
-            href="https://github.com/ThanhNguyxnOrg/SeatRush"
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-accent)]"
-          >
-            Source on GitHub
-          </a>
+      {/* Ruled Pricing Table */}
+      <section className="bg-[var(--color-paper-2)] py-16">
+        <div className="op-container">
+          <div className="border-t-4 border-[var(--color-ink)] pt-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="op-display text-2xl sm:text-4xl">Nightly sections</h2>
+              <Link
+                href={`/events/${primary.id}`}
+                className="op-label text-sm underline decoration-2 underline-offset-4 hover:text-[var(--color-focus)]"
+              >
+                Pick exact seats
+              </Link>
+            </div>
+            <div className="mt-8 overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left">
+                <thead>
+                  <tr className="border-b-2 border-[var(--color-ink)] text-xs text-[var(--color-muted)]">
+                    <th className="op-label py-3 pr-4">Section</th>
+                    <th className="op-label py-3 pr-4">Open seats</th>
+                    <th className="op-label py-3 pr-4">Unit price</th>
+                    <th className="op-label py-3 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--color-rule)]">
+                  {sectionCounts.map((sec, idx) => (
+                    <tr key={sec.id}>
+                      <td className="op-display py-5 pr-4 text-xl sm:text-2xl">{sec.name}</td>
+                      <td className="py-5 pr-4 text-sm text-[var(--color-ink-2)]">
+                        {sec.open} of {sec.total}
+                      </td>
+                      <td className="op-display py-5 pr-4 text-xl sm:text-2xl">
+                        {formatMoney(sec.price_cents, sec.currency)}
+                      </td>
+                      <td className="py-5 text-right">
+                        <span
+                          className={`op-label inline-block px-3 py-1.5 text-xs ${
+                            idx === 0 ? "op-pass-2" : "op-pass-1"
+                          }`}
+                        >
+                          On sale
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer with Required Photo Attribution */}
+      <footer className="bg-[var(--color-ink)] py-10 text-[var(--color-paper)]">
+        <div className="op-container flex flex-col justify-between gap-4 text-xs text-[var(--color-paper)]/75 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="op-display text-sm text-[var(--color-paper)]">SeatRush</span>
+            <span>Open-source Go ticketing engine</span>
+          </div>
+          <div>
+            Photographs:{" "}
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Energetic_guitarist_performs_on_stage_during_a_lively_music_festival_at_night,_surrounded_by_vibrant_lights_and_excited_fans.jpg"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-[var(--color-paper)]"
+            >
+              Shixart1985
+            </a>{" "}
+            (CC BY 2.0, Wikimedia Commons)
+          </div>
         </div>
       </footer>
     </div>

@@ -5,6 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { API_BASE } from "@/lib/types";
 
+const QUEUE_PHOTO =
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Beach-Please-2022-crowd-stage-lights-night-performance.jpg/1280px-Beach-Please-2022-crowd-stage-lights-night-performance.jpg";
+
 export default function WaitingRoomPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -66,7 +69,7 @@ export default function WaitingRoomPage() {
               clearInterval(poll);
             }
           } catch {
-            // Keep polling on transient network errors
+            // Keep polling on transient error
           }
         }, 1500);
         return () => clearInterval(poll);
@@ -93,107 +96,135 @@ export default function WaitingRoomPage() {
   }, [id]);
 
   const admitted = Boolean(token);
-  const blocks = 12;
-  const filledBlocks = admitted ? blocks : Math.max(1, Math.round(((42 - position) / 42) * blocks));
+  const progressPct = admitted ? 100 : Math.max(12, Math.round(((42 - position) / 42) * 100));
 
   return (
-    <div className="min-h-screen">
-      <header className="wf-band-ink border-b-2 border-[var(--color-ink)]">
-        <div className="wf-container flex h-16 items-center justify-between">
-          <Link href="/" className="text-base font-extrabold text-[var(--color-paper)]">
+    <div className="min-h-screen bg-[var(--color-paper)]">
+      <header className="bg-[var(--color-ink)] text-[var(--color-paper)]">
+        <div className="op-container flex h-16 items-center justify-between gap-4">
+          <Link href="/" className="op-display text-lg text-[var(--color-paper)]">
             SeatRush
           </Link>
-          <span className="text-xs font-medium text-[var(--color-rule)]">
-            {mode === "live" ? "Redis FIFO queue" : "Sandbox FIFO simulation"}
+          <span className="op-label text-xs text-[var(--color-paper)]/80">
+            {mode === "live" ? "Live Redis queue" : "Sandbox queue"}
           </span>
         </div>
       </header>
 
-      <main className="wf-container flex min-h-[calc(100vh-4rem)] flex-col justify-center py-12">
-        <div className="mx-auto w-full max-w-2xl">
-          <Link href="/" className="mb-5 inline-block text-xs font-medium underline underline-offset-4 hover:text-[var(--color-accent)]">
-            Back to sale board
-          </Link>
+      <main className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
+        {/* Left: Real Festival Crowd Photo with Monumental Queue Position */}
+        <section className="op-photo-pass op-grain relative flex min-h-[340px] flex-col justify-between p-8 sm:p-12 lg:min-h-full">
+          <img
+            src={QUEUE_PHOTO}
+            alt="Festival stage light beams over a large crowd at night"
+            width={6016}
+            height={4016}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(180deg, oklch(17% 0.008 60 / 0.35) 0%, oklch(17% 0.008 60 / 0.85) 100%)",
+            }}
+          />
 
-          <section className="wf-plate" style={{ boxShadow: "var(--shadow-card)" }}>
-            <div className="flex items-center justify-between border-b-2 border-[var(--color-ink)] px-6 py-4">
-              <span className="text-sm font-extrabold">Virtual waiting room</span>
-              <span
-                className="px-2.5 py-1 text-xs font-extrabold"
-                style={{
-                  background: admitted ? "var(--color-accent)" : "var(--color-accent-2)",
-                  color: admitted ? "var(--color-accent-ink)" : "var(--color-ink)",
-                }}
-              >
-                {admitted ? "Admitted" : "In queue"}
-              </span>
+          <div className="relative z-10 flex items-center justify-between text-xs text-[var(--color-paper)]/85">
+            <Link href="/" className="font-semibold underline underline-offset-4 hover:text-white">
+              Back to bill
+            </Link>
+            <span>Grand Arena</span>
+          </div>
+
+          <div className="relative z-10 mt-auto pt-16">
+            <div className="op-label text-sm text-[var(--color-paper)]/80">
+              {admitted ? "Status" : "Current position"}
             </div>
+            <div className="op-display mt-2 text-6xl text-[var(--color-paper)] sm:text-8xl">
+              {admitted ? "Open" : `#${position}`}
+            </div>
+            <p className="mt-3 text-sm text-[var(--color-paper)]/85">
+              {total} fans in line. Strict FIFO admission.
+            </p>
+          </div>
+        </section>
 
-            <div className="p-6 sm:p-8">
-              <h1 className="text-3xl font-extrabold leading-tight tracking-[var(--tracking-display)] sm:text-4xl">
-                {admitted ? "Gate open. Proceed to seats." : "Hold your place in line."}
+        {/* Right: Clean Editorial Paper Panel — Zero Box Slop */}
+        <section className="flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-16">
+          <div className="max-w-lg">
+            <div className="border-t-4 border-[var(--color-ink)] pt-6">
+              <h1 className="op-display text-3xl text-[var(--color-ink)] sm:text-5xl">
+                {admitted ? "You are in." : "Hold your place."}
               </h1>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--color-ink-2)]">
+              <p className="mt-4 text-base leading-relaxed text-[var(--color-ink-2)]">
                 {admitted
-                  ? "Your signed Admission Token binds this session to the event and unlocks atomic seat holds."
-                  : "Positions advance strictly FIFO from Redis sorted sets so bots cannot bypass the queue."}
+                  ? "Your signed Admission Token unlocks atomic seat holds inside the venue map."
+                  : "Keep this tab open. Positions advance automatically in FIFO order."}
               </p>
 
-              <div className="mt-7 grid grid-cols-2">
-                <div className="wf-plate-ink p-5">
-                  <div className="text-xs text-[var(--color-rule)]">Queue position</div>
-                  <div className="mt-1 text-3xl wf-figure-amber sm:text-4xl">
-                    {admitted ? "GATE 1" : `#${position}`}
+              {/* Progress Strip */}
+              <div className="mt-10" aria-label="Queue progress">
+                <div className="h-4 w-full bg-[var(--color-paper-3)]">
+                  <div
+                    className={`h-full ${admitted ? "op-pass-1" : "op-pass-2"}`}
+                    style={{
+                      transform: `scaleX(${progressPct / 100})`,
+                      transformOrigin: "left",
+                      transition: "transform 300ms steps(8)",
+                    }}
+                  />
+                </div>
+                <div className="mt-2.5 flex justify-between text-xs font-semibold text-[var(--color-muted)]">
+                  <span>{admitted ? "Token verified" : "Advancing queue batch"}</span>
+                  <span>{progressPct}%</span>
+                </div>
+              </div>
+
+              {/* Clean Ruled Readout */}
+              <dl className="mt-8 divide-y divide-[var(--color-rule)] border-y-2 border-[var(--color-ink)] text-sm">
+                <div className="flex items-center justify-between py-3.5">
+                  <dt className="text-[var(--color-muted)]">Queue order</dt>
+                  <dd className="font-semibold">FIFO sorted set</dd>
+                </div>
+                <div className="flex items-center justify-between py-3.5">
+                  <dt className="text-[var(--color-muted)]">Queue total</dt>
+                  <dd className="font-semibold">{total}</dd>
+                </div>
+                {token && (
+                  <div className="flex flex-col gap-1 py-3.5">
+                    <dt className="text-[var(--color-muted)]">Admission token</dt>
+                    <dd className="break-all text-xs font-semibold">{token}</dd>
                   </div>
-                </div>
-                <div className="wf-plate -ml-[2px] p-5">
-                  <div className="text-xs text-[var(--color-muted)]">Waiting total</div>
-                  <div className="mt-1 text-3xl font-extrabold sm:text-4xl">{total}</div>
-                </div>
+                )}
+              </dl>
+
+              <div className="mt-9">
+                <button
+                  type="button"
+                  disabled={!admitted}
+                  onClick={() => router.push(`/events/${id}`)}
+                  className="op-btn op-btn-primary w-full"
+                >
+                  {admitted ? "Select seats now" : "Waiting for token"}
+                </button>
               </div>
-
-              {/* Discrete departure-board progress blocks */}
-              <div className="mt-7" aria-label="Queue progress">
-                <div className="grid grid-cols-12 gap-1">
-                  {Array.from({ length: blocks }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className="h-3 border-2 border-[var(--color-ink)]"
-                      style={{
-                        background:
-                          idx < filledBlocks
-                            ? admitted
-                              ? "var(--color-accent)"
-                              : "var(--color-ink)"
-                            : "transparent",
-                      }}
-                    />
-                  ))}
-                </div>
-                <div className="mt-2 flex justify-between text-xs text-[var(--color-muted)]">
-                  <span>{admitted ? "Token verified" : "Waiting for next admission batch"}</span>
-                  <span>{Math.round((filledBlocks / blocks) * 100)}%</span>
-                </div>
-              </div>
-
-              {token && (
-                <div className="mt-6 border-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] p-3 text-xs break-all">
-                  <span className="font-extrabold">Admission token: </span>
-                  <span>{token}</span>
-                </div>
-              )}
-
-              <button
-                type="button"
-                disabled={!admitted}
-                onClick={() => router.push(`/events/${id}`)}
-                className="wf-btn wf-btn-primary mt-7 w-full"
-              >
-                {admitted ? "Select seats now" : "Waiting for token"}
-              </button>
             </div>
-          </section>
-        </div>
+
+            <p className="mt-10 text-xs text-[var(--color-muted)]">
+              Photograph:{" "}
+              <a
+                href="https://commons.wikimedia.org/wiki/File:Beach-Please-2022-crowd-stage-lights-night-performance.jpg"
+                target="_blank"
+                rel="noreferrer"
+                className="underline hover:text-[var(--color-ink)]"
+              >
+                PinkBeachPlanet
+              </a>{" "}
+              (CC BY-SA 4.0, Wikimedia Commons)
+            </p>
+          </div>
+        </section>
       </main>
     </div>
   );

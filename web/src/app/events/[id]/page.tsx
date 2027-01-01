@@ -25,7 +25,7 @@ export default function EventSeatMapPage() {
   const [payMode, setPayMode] = useState<PayMode>("success");
   const [status, setStatus] = useState<"idle" | "held" | "processing" | "confirmed" | "conflict">("idle");
   const [ledger, setLedger] = useState<LedgerEntry[]>([
-    { time: "00:00", tag: "HOLD", text: "Seat map ready. Invariant: 0 oversold." },
+    { time: "00:00", tag: "HOLD", text: "Seat map ready. PostgreSQL invariant: 0 oversold." },
   ]);
 
   const log = (tag: LedgerEntry["tag"], text: string) => {
@@ -192,97 +192,95 @@ export default function EventSeatMapPage() {
   const ss = String(secondsLeft % 60).padStart(2, "0");
 
   return (
-    <div className="min-h-screen">
-      <header className="wf-band-ink border-b-2 border-[var(--color-ink)]">
-        <div className="wf-container flex h-16 items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="text-base font-extrabold text-[var(--color-paper)]">
+    <div className="min-h-screen bg-[var(--color-paper)]">
+      <header className="bg-[var(--color-ink)] text-[var(--color-paper)]">
+        <div className="op-container flex h-16 items-center justify-between gap-4">
+          <div className="flex items-center gap-5">
+            <Link href="/" className="op-display text-lg text-[var(--color-paper)]">
               SeatRush
             </Link>
-            <span className="hidden text-xs text-[var(--color-rule)] sm:inline">
-              {data.event.name}
-            </span>
+            <Link
+              href={`/events/${id}/queue`}
+              className="hidden text-sm font-semibold text-[var(--color-paper)]/80 hover:text-white sm:inline"
+            >
+              Waiting room
+            </Link>
           </div>
-          <span className="text-xs font-medium text-[var(--color-accent-2)]">
-            {isLive ? "Live PostgreSQL" : "Interactive sandbox"}
+          <span className="op-label text-xs text-[var(--color-paper)]/80">
+            {isLive ? "Live API" : "Interactive sandbox"}
           </span>
         </div>
       </header>
 
-      <main className="wf-container py-8 sm:py-10">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-ink)] pb-5">
+      <main className="op-container py-10">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-6 border-b-4 border-[var(--color-ink)] pb-5">
           <div>
-            <h1 className="text-3xl font-extrabold leading-none tracking-[var(--tracking-display)] sm:text-4xl">
-              {data.event.name}
-            </h1>
+            <h1 className="op-display text-3xl sm:text-5xl">{data.event.name}</h1>
             <p className="mt-2 text-sm text-[var(--color-muted)]">{data.event.venue_name}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3.5 w-3.5 border-2 border-[var(--color-accent)] bg-[var(--color-paper-3)]" />
-              Available
+          <div className="flex flex-wrap items-center gap-5 text-xs font-semibold">
+            <span className="flex items-center gap-2">
+              <span className="inline-block h-3.5 w-3.5 bg-[var(--color-accent)]" /> Available
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3.5 w-3.5 border-2 border-[var(--color-ink)] bg-[var(--color-ink)]" />
+            <span className="flex items-center gap-2">
+              <span className="inline-block h-3.5 w-3.5 bg-[var(--color-ink)] ring-2 ring-inset ring-[var(--color-accent-2)]" />{" "}
               Selected
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3.5 w-3.5 border-2 border-[var(--color-ink)] bg-[var(--color-accent-2)]" />
-              Held
+            <span className="flex items-center gap-2">
+              <span className="inline-block h-3.5 w-3.5 bg-[var(--color-accent-2)]" /> Held
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3.5 w-3.5 border-2 border-[var(--color-rule)] bg-[var(--color-paper-2)]" />
-              Sold
+            <span className="flex items-center gap-2">
+              <span className="inline-block h-3.5 w-3.5 bg-[var(--color-paper-3)]" /> Sold
             </span>
           </div>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-          {/* Venue Blueprint */}
-          <section className="wf-plate min-w-0 p-5 sm:p-7">
-            <div className="wf-plate-ink mx-auto mb-7 max-w-md py-2.5 text-center text-xs font-extrabold">
-              Stage
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_360px]">
+          {/* Venue Floorplan */}
+          <section className="min-w-0">
+            <div className="mb-8 bg-[var(--color-ink)] py-3 text-center">
+              <span className="op-display text-sm text-[var(--color-paper)]">Stage</span>
             </div>
 
-            <div className="wf-cell-group mb-7">
+            <div className="mb-8 flex flex-wrap border-b border-[var(--color-rule)]">
               <button
                 type="button"
-                className="wf-cell"
+                className="op-tab"
                 data-active={activeSection === "all"}
                 onClick={() => setActiveSection("all")}
               >
-                All
+                All sections
               </button>
               {data.sections.map((sec) => (
                 <button
                   key={sec.id}
                   type="button"
-                  className="wf-cell"
+                  className="op-tab"
                   data-active={activeSection === sec.id}
                   onClick={() => setActiveSection(sec.id)}
                 >
-                  {sec.name} {formatMoney(sec.price_cents, sec.currency)}
+                  {sec.name} ({formatMoney(sec.price_cents, sec.currency)})
                 </button>
               ))}
             </div>
 
-            <div className="space-y-8 overflow-x-auto pb-2">
+            <div className="space-y-9 overflow-x-auto pb-2">
               {visibleSections.map((sec) => {
                 const secSeats = data.seats.filter((s) => s.section_id === sec.id);
                 const rows = Array.from(new Set(secSeats.map((s) => s.row_label)));
                 return (
                   <div key={sec.id}>
                     <div className="mb-3 flex items-baseline justify-between border-b-2 border-[var(--color-ink)] pb-1.5">
-                      <h2 className="text-sm font-extrabold">{sec.name}</h2>
-                      <span className="text-xs font-medium text-[var(--color-muted)]">
+                      <h2 className="op-display text-lg">{sec.name}</h2>
+                      <span className="op-label text-sm text-[var(--color-ink-2)]">
                         {formatMoney(sec.price_cents, sec.currency)}
                       </span>
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       {rows.map((rowLabel) => (
-                        <div key={rowLabel} className="flex items-center gap-2">
-                          <span className="w-4 shrink-0 text-xs font-medium text-[var(--color-muted)]">
+                        <div key={rowLabel} className="flex items-center gap-2.5">
+                          <span className="op-label w-4 shrink-0 text-xs text-[var(--color-muted)]">
                             {rowLabel}
                           </span>
                           <div className="flex gap-1.5">
@@ -302,9 +300,9 @@ export default function EventSeatMapPage() {
                                   <button
                                     key={seat.id}
                                     type="button"
-                                    className="wf-seat"
+                                    className="op-seat"
                                     data-state={seatState}
-                                    title={`${sec.name} ${seat.label} (${seat.status})`}
+                                    title={`${sec.name} ${seat.label} (${seatState})`}
                                     aria-label={`${sec.name} seat ${seat.label} ${seatState}`}
                                     aria-pressed={isSel}
                                     onClick={() => toggleSeat(seat)}
@@ -321,28 +319,28 @@ export default function EventSeatMapPage() {
             </div>
           </section>
 
-          {/* Checkout Plate & Event Log */}
-          <aside className="space-y-6">
-            <div className="wf-plate">
-              <div className="wf-plate-ink flex items-center justify-between border-x-0 border-t-0 px-5 py-3.5">
-                <span className="text-sm font-extrabold">Reservation</span>
+          {/* Ticket Checkout Column */}
+          <aside className="space-y-10">
+            <div>
+              <div className="flex items-center justify-between bg-[var(--color-ink)] px-5 py-4 text-[var(--color-paper)]">
+                <span className="op-display text-base">Your pass</span>
                 {status === "held" && (
-                  <span className="wf-figure-amber text-sm">
+                  <span className="op-pass-2 px-2 py-0.5 text-xs font-semibold text-[var(--color-ink)]">
                     {mm}:{ss}
                   </span>
                 )}
                 {status === "confirmed" && (
-                  <span className="bg-[var(--color-accent-2)] px-2 py-0.5 text-xs font-extrabold text-[var(--color-ink)]">
+                  <span className="op-pass-1 px-2 py-0.5 text-xs font-semibold text-[var(--color-ink)]">
                     Confirmed
                   </span>
                 )}
               </div>
 
-              <div className="p-5">
-                <div className="flex min-h-[2.5rem] flex-wrap gap-1.5">
+              <div className="bg-[var(--color-paper-2)] p-5">
+                <div className="flex min-h-[2.5rem] flex-wrap gap-2">
                   {selected.length === 0 ? (
-                    <p className="text-xs text-[var(--color-muted)]">
-                      Select up to 6 blue-outlined seats to start an atomic hold.
+                    <p className="text-sm text-[var(--color-muted)]">
+                      Click up to 6 teal seats to hold them atomically.
                     </p>
                   ) : (
                     selected.map((sid) => {
@@ -351,7 +349,7 @@ export default function EventSeatMapPage() {
                       return (
                         <span
                           key={sid}
-                          className="border-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] px-2 py-1 text-xs font-extrabold"
+                          className="op-label bg-[var(--color-ink)] px-2.5 py-1 text-xs text-[var(--color-paper)]"
                         >
                           {sec?.name} {st?.label}
                         </span>
@@ -361,17 +359,17 @@ export default function EventSeatMapPage() {
                 </div>
 
                 <div className="mt-5 flex items-baseline justify-between border-t-2 border-[var(--color-ink)] pt-4">
-                  <span className="text-xs font-medium text-[var(--color-muted)]">Total</span>
-                  <span className="text-2xl font-extrabold">{formatMoney(totalCents)}</span>
+                  <span className="op-label text-xs text-[var(--color-muted)]">Total</span>
+                  <span className="op-display text-3xl">{formatMoney(totalCents)}</span>
                 </div>
 
                 {status === "idle" || status === "conflict" ? (
-                  <div className="mt-5 space-y-2.5">
+                  <div className="mt-6 space-y-2.5">
                     <button
                       type="button"
                       disabled={selected.length === 0}
                       onClick={createHold}
-                      className="wf-btn wf-btn-primary w-full"
+                      className="op-btn op-btn-primary w-full"
                     >
                       Hold selected seats
                     </button>
@@ -379,39 +377,39 @@ export default function EventSeatMapPage() {
                       type="button"
                       disabled={selected.length === 0}
                       onClick={simulateConflict}
-                      className="wf-btn wf-btn-danger w-full whitespace-nowrap text-xs"
+                      className="op-btn op-btn-secondary w-full"
                     >
                       Simulate 409 conflict
                     </button>
                   </div>
                 ) : status === "held" ? (
-                  <div className="mt-5 space-y-3">
+                  <div className="mt-6 space-y-3">
                     <div>
-                      <label htmlFor="pay-mode" className="mb-1.5 block text-xs font-medium text-[var(--color-muted)]">
+                      <label htmlFor="pay-mode" className="op-label mb-1.5 block text-xs text-[var(--color-muted)]">
                         Payment scenario
                       </label>
                       <select
                         id="pay-mode"
                         value={payMode}
                         onChange={(e) => setPayMode(e.target.value as PayMode)}
-                        className="w-full border-2 border-[var(--color-ink)] bg-[var(--color-paper-3)] px-3 py-2.5 text-xs font-medium"
+                        className="w-full border-2 border-[var(--color-ink)] bg-[var(--color-paper)] px-3 py-2.5 text-sm font-semibold"
                       >
                         <option value="success">Instant success webhook</option>
                         <option value="duplicate">Duplicate webhook (10x)</option>
-                        <option value="dropped_callback">Dropped callback (auto-reconcile)</option>
+                        <option value="dropped_callback">Dropped callback (reconcile)</option>
                       </select>
                     </div>
-                    <button type="button" onClick={checkout} className="wf-btn wf-btn-primary w-full">
+                    <button type="button" onClick={checkout} className="op-btn op-btn-primary w-full">
                       Pay {formatMoney(totalCents)}
                     </button>
                   </div>
                 ) : status === "processing" ? (
-                  <div className="mt-5 border-2 border-[var(--color-ink)] bg-[var(--color-accent-2)] p-3 text-center text-xs font-extrabold text-[var(--color-ink)]">
-                    Running payment saga
+                  <div className="op-pass-2 mt-6 p-3 text-center text-xs font-semibold">
+                    Processing payment saga…
                   </div>
                 ) : (
-                  <div className="mt-5 space-y-2.5">
-                    <div className="border-2 border-[var(--color-ink)] bg-[var(--color-accent-2)] p-3 text-xs font-extrabold text-[var(--color-ink)]">
+                  <div className="mt-6 space-y-2.5">
+                    <div className="op-pass-1 p-3 text-xs font-semibold">
                       {selected.length} ticket(s) issued. Ref {holdId}
                     </div>
                     <button
@@ -421,7 +419,7 @@ export default function EventSeatMapPage() {
                         setHoldId(null);
                         setStatus("idle");
                       }}
-                      className="wf-btn w-full"
+                      className="op-btn op-btn-secondary w-full"
                     >
                       Book more seats
                     </button>
@@ -430,26 +428,14 @@ export default function EventSeatMapPage() {
               </div>
             </div>
 
-            {/* Event Log */}
-            <div className="wf-plate p-5">
-              <h3 className="border-b-2 border-[var(--color-ink)] pb-2 text-xs font-extrabold">
-                Event log
-              </h3>
+            {/* Clean Ruled Event Log */}
+            <div className="border-t-4 border-[var(--color-ink)] pt-4">
+              <h3 className="op-display text-sm">Event log</h3>
               <ul className="mt-3 divide-y divide-[var(--color-rule)] text-xs">
                 {ledger.map((entry, idx) => (
                   <li key={idx} className="py-2.5 leading-snug">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="font-extrabold"
-                        style={{
-                          color:
-                            entry.tag === "409"
-                              ? "var(--color-danger)"
-                              : entry.tag === "TICKET" || entry.tag === "RECONCILE"
-                              ? "var(--color-accent)"
-                              : "var(--color-ink)",
-                        }}
-                      >
+                    <div className="flex items-center justify-between">
+                      <span className="op-label font-semibold text-[var(--color-ink)]">
                         {entry.tag}
                       </span>
                       <span className="text-[var(--color-muted)]">{entry.time}</span>
