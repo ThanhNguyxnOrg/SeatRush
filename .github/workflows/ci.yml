@@ -9,12 +9,63 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: seatrush
+          POSTGRES_PASSWORD: seatrush
+          POSTGRES_DB: seatrush
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U seatrush -d seatrush"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgres://seatrush:seatrush@localhost:5432/seatrush?sslmode=disable
+      REDIS_ADDR: localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
           cache: true
+      - name: Apply SQL migrations
+        run: |
+          docker run --rm --network host -v "$PWD/migrations:/migrations:ro" migrate/migrate:v4.17.1 \
+            -path=/migrations -database="$DATABASE_URL" up
       - run: go vet ./...
       - run: go test -race -v ./...
+      - run: go test -race -tags=integration -v ./internal/inventory ./internal/worker
+      - name: Verify zero oversold seats invariant
+        run: |
+          OUT=$(psql "$DATABASE_URL" -t -A -f tests/chaos/audit-oversell.sql)
+          test -z "$OUT"
       - run: go build ./cmd/api ./cmd/worker ./cmd/seed
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
