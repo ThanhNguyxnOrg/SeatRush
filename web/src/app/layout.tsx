@@ -5,6 +5,17 @@ export const metadata: Metadata = {
   title: "SeatRush — Live Event Ticketing Engine",
   description:
     "High-concurrency event ticketing built in Go with PostgreSQL atomic reservations, a Redis FIFO waiting room, and NATS JetStream recovery workers.",
+  openGraph: {
+    title: "SeatRush — Live Event Ticketing Engine",
+    description:
+      "Survive flash sales without overselling. Go, PostgreSQL, Redis, NATS JetStream.",
+    images: [{ url: "/social-preview.png", width: 1280, height: 640, alt: "SeatRush" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SeatRush — Live Event Ticketing Engine",
+    images: ["/social-preview.png"],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

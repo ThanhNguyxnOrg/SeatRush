@@ -43,8 +43,9 @@ export default async function HomePage() {
       {/* Ink Nav */}
       <header className="sticky top-0 z-30 bg-[var(--color-ink)] text-[var(--color-paper)]">
         <div className="op-container flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="op-display text-lg tracking-tight text-[var(--color-paper)]">
-            SeatRush
+          <Link href="/" className="flex items-center gap-2.5 op-display text-lg tracking-tight text-[var(--color-paper)]">
+            <img src="/logo-mark-dark.png" alt="SeatRush" width={34} height={34} className="h-8 w-8 object-contain" />
+            <span>SeatRush</span>
           </Link>
           <nav className="flex items-center gap-6">
             <Link

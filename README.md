@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./docs/assets/social-preview.png" alt="SeatRush — High-concurrency event ticketing engine" width="100%" />
+</p>
+
 # SeatRush
 
 An open-source, high-concurrency event ticketing and reservation engine built in Go to survive flash sales without overselling.

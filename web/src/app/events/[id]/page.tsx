@@ -196,8 +196,9 @@ export default function EventSeatMapPage() {
       <header className="bg-[var(--color-ink)] text-[var(--color-paper)]">
         <div className="op-container flex h-16 items-center justify-between gap-4">
           <div className="flex items-center gap-5">
-            <Link href="/" className="op-display text-lg text-[var(--color-paper)]">
-              SeatRush
+            <Link href="/" className="flex items-center gap-2.5 op-display text-lg text-[var(--color-paper)]">
+              <img src="/logo-mark-dark.png" alt="SeatRush" width={34} height={34} className="h-8 w-8 object-contain" />
+              <span>SeatRush</span>
             </Link>
             <Link
               href={`/events/${id}/queue`}

@@ -102,8 +102,9 @@ export default function WaitingRoomPage() {
     <div className="min-h-screen bg-[var(--color-paper)]">
       <header className="bg-[var(--color-ink)] text-[var(--color-paper)]">
         <div className="op-container flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="op-display text-lg text-[var(--color-paper)]">
-            SeatRush
+          <Link href="/" className="flex items-center gap-2.5 op-display text-lg text-[var(--color-paper)]">
+            <img src="/logo-mark-dark.png" alt="SeatRush" width={34} height={34} className="h-8 w-8 object-contain" />
+            <span>SeatRush</span>
           </Link>
           <span className="op-label text-xs text-[var(--color-paper)]/80">
             {mode === "live" ? "Live Redis queue" : "Sandbox queue"}
