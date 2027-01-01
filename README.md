@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/ThanhNguyxnOrg/SeatRush/actions/workflows/ci.yml"><img src="https://github.com/ThanhNguyxnOrg/SeatRush/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/ThanhNguyxnOrg/SeatRush/actions/workflows/codeql.yml"><img src="https://github.com/ThanhNguyxnOrg/SeatRush/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
+  <a href="https://github.com/ThanhNguyxnOrg/SeatRush/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/ThanhNguyxnOrg/SeatRush/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL" /></a>
 </p>
 
 ## Why SeatRush
