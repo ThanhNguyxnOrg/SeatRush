@@ -1,0 +1,58 @@
+{
+  "id": null,
+  "uid": "seatrush-overview",
+  "title": "SeatRush — Flash Sale & Reliability",
+  "tags": ["seatrush", "ticketing", "slo"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Hold Attempts (OK / Conflict / Error)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "sum by (outcome) (rate(seatrush_hold_attempts_total[30s]))", "legendFormat": "{{outcome}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "API Latency p95 / p99 (s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(seatrush_http_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(seatrush_http_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Waiting Room Queue Depth",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "seatrush_waiting_room_queue_depth", "legendFormat": "{{event_id}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Outbox Published & Expired Holds",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 8 },
+      "targets": [
+        { "expr": "rate(seatrush_outbox_published_total[1m])", "legendFormat": "outbox/s" },
+        { "expr": "rate(seatrush_reservations_expired_total[1m])", "legendFormat": "expired/s" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Payment Reconciliations",
+      "type": "stat",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 8 },
+      "targets": [
+        { "expr": "sum by (outcome) (seatrush_payments_reconciled_total)", "legendFormat": "{{outcome}}" }
+      ]
+    }
+  ]
+}

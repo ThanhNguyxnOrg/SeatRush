@@ -1,0 +1,24 @@
+groups:
+  - name: seatrush_slo
+    rules:
+      - alert: SeatRushHighHoldConflictRate
+        expr: sum(rate(seatrush_hold_attempts_total{outcome="conflict"}[1m])) / clamp_min(sum(rate(seatrush_hold_attempts_total[1m])), 1) > 0.85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High seat hold conflict rate (>85%)"
+      - alert: SeatRushWorkerDown
+        expr: up{job="seatrush-worker"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "SeatRush background worker is unreachable"
+      - alert: SeatRushHighAPILatency
+        expr: histogram_quantile(0.95, sum(rate(seatrush_http_request_duration_seconds_bucket[2m])) by (le)) > 0.35
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SeatRush API p95 latency exceeded 350ms"
