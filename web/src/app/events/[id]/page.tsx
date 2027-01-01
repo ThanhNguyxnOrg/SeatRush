@@ -25,12 +25,12 @@ export default function EventSeatMapPage() {
   const [payMode, setPayMode] = useState<PayMode>("success");
   const [status, setStatus] = useState<"idle" | "held" | "processing" | "confirmed" | "conflict">("idle");
   const [ledger, setLedger] = useState<LedgerEntry[]>([
-    { time: "00:00", tag: "HOLD", text: "Seat map ready. PostgreSQL invariant: 0 oversold." },
+    { time: "00:00", tag: "HOLD", text: "Seat map ready. Invariant: 0 oversold." },
   ]);
 
   const log = (tag: LedgerEntry["tag"], text: string) => {
     const t = new Date().toLocaleTimeString("en-US", { hour12: false });
-    setLedger((prev) => [{ time: t, tag, text }, ...prev.slice(0, 7)]);
+    setLedger((prev) => [{ time: t, tag, text }, ...prev.slice(0, 6)]);
   };
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export default function EventSeatMapPage() {
         if (mounted && json && Array.isArray(json.seats)) {
           setData(json);
           setIsLive(true);
-          log("HOLD", "Connected to live Go API + PostgreSQL seat map.");
+          log("HOLD", "Connected to live Go API and PostgreSQL.");
         }
       })
       .catch(() => {
@@ -54,7 +54,7 @@ export default function EventSeatMapPage() {
 
   useEffect(() => {
     if (status !== "held" || secondsLeft <= 0) return;
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       setSecondsLeft((s) => {
         if (s <= 1) {
           setStatus("idle");
@@ -68,13 +68,13 @@ export default function EventSeatMapPage() {
             ),
           }));
           setSelected([]);
-          log("EXPIRE", "Hold deadline passed — expiration reaper released seats to available.");
+          log("EXPIRE", "Hold deadline passed; seats released back to available.");
           return 0;
         }
         return s - 1;
       });
     }, 1000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [status, secondsLeft, selected]);
 
   const sectionMap = useMemo(
@@ -121,11 +121,11 @@ export default function EventSeatMapPage() {
       });
       if (res.status === 409) {
         setStatus("conflict");
-        log("409", "Atomic hold conflict (409). Another buyer won the seat — refreshing map.");
+        log("409", "Atomic hold conflict. Another buyer won the seat.");
         return;
       }
       if (!res.ok) {
-        log("409", `Hold rejected (${res.status}). Enter Waiting Room first for Admission Token.`);
+        log("409", `Hold rejected (${res.status}). Enter the waiting room first.`);
         return;
       }
       const resv = await res.json();
@@ -136,7 +136,7 @@ export default function EventSeatMapPage() {
         ...prev,
         seats: prev.seats.map((s) => (selected.includes(s.id) ? { ...s, status: "held" } : s)),
       }));
-      log("HOLD", `Atomic hold committed (${selected.length} seat(s)) + outbox row written.`);
+      log("HOLD", `Atomic hold committed for ${selected.length} seat(s).`);
       return;
     }
 
@@ -148,7 +148,7 @@ export default function EventSeatMapPage() {
       ...prev,
       seats: prev.seats.map((s) => (selected.includes(s.id) ? { ...s, status: "held" } : s)),
     }));
-    log("HOLD", `Held ${selected.length} seat(s) under ${fakeId} (TTL 90s demo).`);
+    log("HOLD", `Held ${selected.length} seat(s) under ${fakeId} (90s demo TTL).`);
   }
 
   function simulateConflict() {
@@ -160,31 +160,31 @@ export default function EventSeatMapPage() {
     }));
     setSelected((prev) => prev.filter((x) => x !== lost));
     setStatus("conflict");
-    log("409", `Simulated race: 199 contenders got 409 Conflict; ${lost.split("-").slice(-2).join("-")} claimed by winner.`);
+    log("409", `Race drill: 199 got 409 Conflict; ${lost.split("-").slice(-2).join("-")} held by winner.`);
   }
 
   async function checkout() {
     if (!holdId) return;
     setStatus("processing");
     if (payMode === "success") {
-      log("WEBHOOK", "Payment settled → webhook verified → confirming seats...");
+      log("WEBHOOK", "Charge settled; verifying signed webhook.");
     } else if (payMode === "duplicate") {
-      log("WEBHOOK", "Provider replayed webhook ×10 — idempotency_keys deduplicated 9 copies.");
+      log("WEBHOOK", "Webhook replayed 10x; idempotency_keys dropped 9 duplicates.");
     } else {
-      log("WEBHOOK", "Callback dropped! Payment succeeded at provider; awaiting reconciler...");
+      log("WEBHOOK", "Callback dropped after charge; awaiting reconciliation worker.");
     }
 
-    const delay = payMode === "dropped_callback" ? 2600 : 900;
+    const delay = payMode === "dropped_callback" ? 2200 : 800;
     setTimeout(() => {
       if (payMode === "dropped_callback") {
-        log("RECONCILE", "Reconciliation worker detected settled intent and recovered reservation.");
+        log("RECONCILE", "Reconciliation worker found settled intent and recovered booking.");
       }
       setData((prev) => ({
         ...prev,
         seats: prev.seats.map((s) => (selected.includes(s.id) ? { ...s, status: "sold" } : s)),
       }));
       setStatus("confirmed");
-      log("TICKET", `Issued ${selected.length} unique ticket(s). Oversold count: 0.`);
+      log("TICKET", `Issued ${selected.length} ticket(s). Oversold count: 0.`);
     }, delay);
   }
 
@@ -192,264 +192,276 @@ export default function EventSeatMapPage() {
   const ss = String(secondsLeft % 60).padStart(2, "0");
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#24242B] pb-5">
-        <div>
-          <Link href="/" className="font-mono text-xs text-[#8E8E98] transition hover:text-white">
-            ← SeatRush Events
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{data.event.name}</h1>
-          <p className="text-xs text-[#8E8E98]">
-            {data.event.venue_name} · {isLive ? "Live PostgreSQL + Go API" : "Interactive Sandbox Mode"}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-xs text-[#A1A1AA]">
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-[#22C55E]" /> Available
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-[#FAFAFA]" /> Selected
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-[#F59E0B]" /> Held
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-[#27272A]" /> Sold
+    <div className="min-h-screen">
+      <header className="wf-band-ink border-b-2 border-[var(--color-ink)]">
+        <div className="wf-container flex h-16 items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Link href="/" className="text-base font-extrabold text-[var(--color-paper)]">
+              SeatRush
+            </Link>
+            <span className="hidden text-xs text-[var(--color-rule)] sm:inline">
+              {data.event.name}
+            </span>
+          </div>
+          <span className="text-xs font-medium text-[var(--color-accent-2)]">
+            {isLive ? "Live PostgreSQL" : "Interactive sandbox"}
           </span>
         </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-        <section className="rounded-2xl border border-[#24242B] bg-[#111114] p-5 sm:p-7">
-          {/* Curved Stage */}
-          <div className="mx-auto mb-6 max-w-md rounded-b-full border-x border-b border-[#2F2F38] bg-[#18181E] py-2.5 text-center font-mono text-xs tracking-[0.28em] text-[#A1A1AA]">
-            STAGE
+      <main className="wf-container py-8 sm:py-10">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-ink)] pb-5">
+          <div>
+            <h1 className="text-3xl font-extrabold leading-none tracking-[var(--tracking-display)] sm:text-4xl">
+              {data.event.name}
+            </h1>
+            <p className="mt-2 text-sm text-[var(--color-muted)]">{data.event.venue_name}</p>
           </div>
 
-          {/* Section Filter */}
-          <div className="mb-6 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveSection("all")}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                activeSection === "all"
-                  ? "bg-[#F4F4F5] text-[#09090B]"
-                  : "border border-[#24242B] text-[#A1A1AA] hover:text-white"
-              }`}
-            >
-              All Sections
-            </button>
-            {data.sections.map((sec) => (
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3.5 w-3.5 border-2 border-[var(--color-accent)] bg-[var(--color-paper-3)]" />
+              Available
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3.5 w-3.5 border-2 border-[var(--color-ink)] bg-[var(--color-ink)]" />
+              Selected
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3.5 w-3.5 border-2 border-[var(--color-ink)] bg-[var(--color-accent-2)]" />
+              Held
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3.5 w-3.5 border-2 border-[var(--color-rule)] bg-[var(--color-paper-2)]" />
+              Sold
+            </span>
+          </div>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+          {/* Venue Blueprint */}
+          <section className="wf-plate min-w-0 p-5 sm:p-7">
+            <div className="wf-plate-ink mx-auto mb-7 max-w-md py-2.5 text-center text-xs font-extrabold">
+              Stage
+            </div>
+
+            <div className="wf-cell-group mb-7">
               <button
-                key={sec.id}
                 type="button"
-                onClick={() => setActiveSection(sec.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                  activeSection === sec.id
-                    ? "bg-[#F4F4F5] text-[#09090B]"
-                    : "border border-[#24242B] text-[#A1A1AA] hover:text-white"
-                }`}
+                className="wf-cell"
+                data-active={activeSection === "all"}
+                onClick={() => setActiveSection("all")}
               >
-                {sec.name} · {formatMoney(sec.price_cents, sec.currency)}
+                All
               </button>
-            ))}
-          </div>
-
-          {/* Seat Grid */}
-          <div className="space-y-7 overflow-x-auto">
-            {visibleSections.map((sec) => {
-              const secSeats = data.seats.filter((s) => s.section_id === sec.id);
-              const rows = Array.from(new Set(secSeats.map((s) => s.row_label)));
-              return (
-                <div key={sec.id}>
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#D4D4D8]">
-                      {sec.name}
-                    </h2>
-                    <span className="font-mono text-xs text-[#71717A]">
-                      {formatMoney(sec.price_cents, sec.currency)}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5">
-                    {rows.map((rowLabel) => (
-                      <div key={rowLabel} className="flex items-center gap-1.5">
-                        <span className="w-5 shrink-0 font-mono text-[10px] text-[#71717A]">
-                          {rowLabel}
-                        </span>
-                        <div className="flex gap-1.5">
-                          {secSeats
-                            .filter((s) => s.row_label === rowLabel)
-                            .map((seat) => {
-                              const isSel = selected.includes(seat.id);
-                              let cls = "bg-[#22C55E]/85 hover:bg-[#4ADE80] cursor-pointer";
-                              if (seat.status === "sold") {
-                                cls = isSel
-                                  ? "bg-[#27272A] ring-1 ring-[#22C55E]/60 cursor-not-allowed"
-                                  : "bg-[#27272A] cursor-not-allowed";
-                              } else if (seat.status === "held") {
-                                cls = isSel
-                                  ? "bg-[#F59E0B] ring-2 ring-[#FDE68A] cursor-not-allowed"
-                                  : "bg-[#F59E0B]/80 cursor-not-allowed";
-                              } else if (isSel) {
-                                cls = "bg-[#FAFAFA] ring-2 ring-[#22C55E] cursor-pointer";
-                              }
-                              return (
-                                <button
-                                  key={seat.id}
-                                  type="button"
-                                  title={`${sec.name} ${seat.label} (${seat.status})`}
-                                  onClick={() => toggleSeat(seat)}
-                                  className={`h-6 w-6 rounded-sm text-[9px] font-mono transition ${cls}`}
-                                  aria-label={`${sec.name} seat ${seat.label} ${seat.status}`}
-                                />
-                              );
-                            })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Sticky Checkout & Recovery Panel */}
-        <aside className="space-y-4">
-          <div className="rounded-2xl border border-[#24242B] bg-[#111114] p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">Reservation Summary</h2>
-              {status === "held" && (
-                <span className="rounded-md bg-[#F59E0B]/15 px-2 py-0.5 font-mono text-xs text-[#FBBF24]">
-                  HOLD {mm}:{ss}
-                </span>
-              )}
-              {status === "confirmed" && (
-                <span className="rounded-md bg-[#22C55E]/15 px-2 py-0.5 font-mono text-xs text-[#4ADE80]">
-                  CONFIRMED
-                </span>
-              )}
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {selected.length === 0 ? (
-                <p className="text-xs text-[#71717A]">Click up to 6 green seats to start an atomic hold.</p>
-              ) : (
-                selected.map((sid) => {
-                  const st = data.seats.find((s) => s.id === sid);
-                  const sec = st ? sectionMap.get(st.section_id) : undefined;
-                  return (
-                    <span
-                      key={sid}
-                      className="rounded-md border border-[#2E2E37] bg-[#17171C] px-2 py-1 font-mono text-xs"
-                    >
-                      {sec?.name} {st?.label}
-                    </span>
-                  );
-                })
-              )}
-            </div>
-
-            <div className="mt-5 flex items-center justify-between border-t border-[#24242B] pt-4 text-sm">
-              <span className="text-[#8E8E98]">Total</span>
-              <span className="font-mono font-semibold text-white">{formatMoney(totalCents)}</span>
-            </div>
-
-            {status === "idle" || status === "conflict" ? (
-              <div className="mt-4 space-y-2">
+              {data.sections.map((sec) => (
                 <button
+                  key={sec.id}
                   type="button"
-                  disabled={selected.length === 0}
-                  onClick={createHold}
-                  className="w-full rounded-lg bg-[#22C55E] py-2.5 text-sm font-semibold text-[#09090B] transition hover:bg-[#4ADE80] disabled:opacity-40"
+                  className="wf-cell"
+                  data-active={activeSection === sec.id}
+                  onClick={() => setActiveSection(sec.id)}
                 >
-                  Hold Selected Seats
+                  {sec.name} {formatMoney(sec.price_cents, sec.currency)}
                 </button>
-                <button
-                  type="button"
-                  disabled={selected.length === 0}
-                  onClick={simulateConflict}
-                  className="w-full rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 py-2 text-xs font-medium text-[#FCA5A5] transition hover:bg-[#EF4444]/20 disabled:opacity-30"
-                >
-                  Simulate Concurrent Conflict (409)
-                </button>
-              </div>
-            ) : status === "held" ? (
-              <div className="mt-4 space-y-3">
-                <div className="space-y-1.5">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#8E8E98]">
-                    Payment Scenario
-                  </p>
-                  <select
-                    value={payMode}
-                    onChange={(e) => setPayMode(e.target.value as PayMode)}
-                    className="w-full rounded-lg border border-[#2A2A33] bg-[#17171C] px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-[#22C55E]"
-                  >
-                    <option value="success">Instant Success Webhook</option>
-                    <option value="duplicate">Duplicate Webhook ×10 (Idempotent)</option>
-                    <option value="dropped_callback">Dropped Callback → Auto-Reconcile</option>
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  onClick={checkout}
-                  className="w-full rounded-lg bg-[#22C55E] py-2.5 text-sm font-semibold text-[#09090B] transition hover:bg-[#4ADE80]"
-                >
-                  Pay {formatMoney(totalCents)}
-                </button>
-              </div>
-            ) : status === "processing" ? (
-              <div className="mt-4 rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-3 text-center font-mono text-xs text-[#FBBF24]">
-                Processing payment saga...
-              </div>
-            ) : (
-              <div className="mt-4 space-y-2">
-                <div className="rounded-lg border border-[#22C55E]/30 bg-[#22C55E]/10 p-3 font-mono text-xs text-[#86EFAC]">
-                  {selected.length} ticket(s) issued · ID {holdId}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelected([]);
-                    setHoldId(null);
-                    setStatus("idle");
-                  }}
-                  className="w-full rounded-lg border border-[#2A2A33] py-2 text-xs font-medium text-[#D4D4D8] hover:bg-[#17171C]"
-                >
-                  Book More Seats
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Live Distributed Event Ledger */}
-          <div className="rounded-2xl border border-[#24242B] bg-[#111114] p-5">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#8E8E98]">
-              Live Event Ledger
-            </h3>
-            <div className="mt-3 space-y-2 font-mono text-[11px]">
-              {ledger.map((entry, idx) => (
-                <div key={idx} className="flex gap-2 border-b border-[#1D1D24] pb-2 last:border-0 last:pb-0">
-                  <span className="shrink-0 text-[#52525B]">{entry.time}</span>
-                  <span
-                    className={`shrink-0 ${
-                      entry.tag === "409"
-                        ? "text-[#F87171]"
-                        : entry.tag === "TICKET" || entry.tag === "RECONCILE"
-                        ? "text-[#4ADE80]"
-                        : "text-[#FBBF24]"
-                    }`}
-                  >
-                    [{entry.tag}]
-                  </span>
-                  <span className="text-[#D4D4D8]">{entry.text}</span>
-                </div>
               ))}
             </div>
-          </div>
-        </aside>
-      </div>
-    </main>
+
+            <div className="space-y-8 overflow-x-auto pb-2">
+              {visibleSections.map((sec) => {
+                const secSeats = data.seats.filter((s) => s.section_id === sec.id);
+                const rows = Array.from(new Set(secSeats.map((s) => s.row_label)));
+                return (
+                  <div key={sec.id}>
+                    <div className="mb-3 flex items-baseline justify-between border-b-2 border-[var(--color-ink)] pb-1.5">
+                      <h2 className="text-sm font-extrabold">{sec.name}</h2>
+                      <span className="text-xs font-medium text-[var(--color-muted)]">
+                        {formatMoney(sec.price_cents, sec.currency)}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {rows.map((rowLabel) => (
+                        <div key={rowLabel} className="flex items-center gap-2">
+                          <span className="w-4 shrink-0 text-xs font-medium text-[var(--color-muted)]">
+                            {rowLabel}
+                          </span>
+                          <div className="flex gap-1.5">
+                            {secSeats
+                              .filter((s) => s.row_label === rowLabel)
+                              .map((seat) => {
+                                const isSel = selected.includes(seat.id);
+                                const seatState =
+                                  seat.status === "sold"
+                                    ? "sold"
+                                    : seat.status === "held"
+                                    ? "held"
+                                    : isSel
+                                    ? "selected"
+                                    : "available";
+                                return (
+                                  <button
+                                    key={seat.id}
+                                    type="button"
+                                    className="wf-seat"
+                                    data-state={seatState}
+                                    title={`${sec.name} ${seat.label} (${seat.status})`}
+                                    aria-label={`${sec.name} seat ${seat.label} ${seatState}`}
+                                    aria-pressed={isSel}
+                                    onClick={() => toggleSeat(seat)}
+                                  />
+                                );
+                              })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Checkout Plate & Event Log */}
+          <aside className="space-y-6">
+            <div className="wf-plate">
+              <div className="wf-plate-ink flex items-center justify-between border-x-0 border-t-0 px-5 py-3.5">
+                <span className="text-sm font-extrabold">Reservation</span>
+                {status === "held" && (
+                  <span className="wf-figure-amber text-sm">
+                    {mm}:{ss}
+                  </span>
+                )}
+                {status === "confirmed" && (
+                  <span className="bg-[var(--color-accent-2)] px-2 py-0.5 text-xs font-extrabold text-[var(--color-ink)]">
+                    Confirmed
+                  </span>
+                )}
+              </div>
+
+              <div className="p-5">
+                <div className="flex min-h-[2.5rem] flex-wrap gap-1.5">
+                  {selected.length === 0 ? (
+                    <p className="text-xs text-[var(--color-muted)]">
+                      Select up to 6 blue-outlined seats to start an atomic hold.
+                    </p>
+                  ) : (
+                    selected.map((sid) => {
+                      const st = data.seats.find((s) => s.id === sid);
+                      const sec = st ? sectionMap.get(st.section_id) : undefined;
+                      return (
+                        <span
+                          key={sid}
+                          className="border-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] px-2 py-1 text-xs font-extrabold"
+                        >
+                          {sec?.name} {st?.label}
+                        </span>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="mt-5 flex items-baseline justify-between border-t-2 border-[var(--color-ink)] pt-4">
+                  <span className="text-xs font-medium text-[var(--color-muted)]">Total</span>
+                  <span className="text-2xl font-extrabold">{formatMoney(totalCents)}</span>
+                </div>
+
+                {status === "idle" || status === "conflict" ? (
+                  <div className="mt-5 space-y-2.5">
+                    <button
+                      type="button"
+                      disabled={selected.length === 0}
+                      onClick={createHold}
+                      className="wf-btn wf-btn-primary w-full"
+                    >
+                      Hold selected seats
+                    </button>
+                    <button
+                      type="button"
+                      disabled={selected.length === 0}
+                      onClick={simulateConflict}
+                      className="wf-btn wf-btn-danger w-full whitespace-nowrap text-xs"
+                    >
+                      Simulate 409 conflict
+                    </button>
+                  </div>
+                ) : status === "held" ? (
+                  <div className="mt-5 space-y-3">
+                    <div>
+                      <label htmlFor="pay-mode" className="mb-1.5 block text-xs font-medium text-[var(--color-muted)]">
+                        Payment scenario
+                      </label>
+                      <select
+                        id="pay-mode"
+                        value={payMode}
+                        onChange={(e) => setPayMode(e.target.value as PayMode)}
+                        className="w-full border-2 border-[var(--color-ink)] bg-[var(--color-paper-3)] px-3 py-2.5 text-xs font-medium"
+                      >
+                        <option value="success">Instant success webhook</option>
+                        <option value="duplicate">Duplicate webhook (10x)</option>
+                        <option value="dropped_callback">Dropped callback (auto-reconcile)</option>
+                      </select>
+                    </div>
+                    <button type="button" onClick={checkout} className="wf-btn wf-btn-primary w-full">
+                      Pay {formatMoney(totalCents)}
+                    </button>
+                  </div>
+                ) : status === "processing" ? (
+                  <div className="mt-5 border-2 border-[var(--color-ink)] bg-[var(--color-accent-2)] p-3 text-center text-xs font-extrabold text-[var(--color-ink)]">
+                    Running payment saga
+                  </div>
+                ) : (
+                  <div className="mt-5 space-y-2.5">
+                    <div className="border-2 border-[var(--color-ink)] bg-[var(--color-accent-2)] p-3 text-xs font-extrabold text-[var(--color-ink)]">
+                      {selected.length} ticket(s) issued. Ref {holdId}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelected([]);
+                        setHoldId(null);
+                        setStatus("idle");
+                      }}
+                      className="wf-btn w-full"
+                    >
+                      Book more seats
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Event Log */}
+            <div className="wf-plate p-5">
+              <h3 className="border-b-2 border-[var(--color-ink)] pb-2 text-xs font-extrabold">
+                Event log
+              </h3>
+              <ul className="mt-3 divide-y divide-[var(--color-rule)] text-xs">
+                {ledger.map((entry, idx) => (
+                  <li key={idx} className="py-2.5 leading-snug">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="font-extrabold"
+                        style={{
+                          color:
+                            entry.tag === "409"
+                              ? "var(--color-danger)"
+                              : entry.tag === "TICKET" || entry.tag === "RECONCILE"
+                              ? "var(--color-accent)"
+                              : "var(--color-ink)",
+                        }}
+                      >
+                        {entry.tag}
+                      </span>
+                      <span className="text-[var(--color-muted)]">{entry.time}</span>
+                    </div>
+                    <p className="mt-1 text-[var(--color-ink-2)]">{entry.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
   );
 }

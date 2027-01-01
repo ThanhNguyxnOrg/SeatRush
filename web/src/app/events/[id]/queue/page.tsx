@@ -15,17 +15,21 @@ export default function WaitingRoomPage() {
 
   useEffect(() => {
     let active = true;
-    const userId = "demo-buyer-" + (typeof window !== "undefined" ? window.sessionStorage.getItem("sr_uid") || (() => {
-      const uid = Math.random().toString(36).slice(2, 8);
-      window.sessionStorage.setItem("sr_uid", uid);
-      return uid;
-    })() : "guest");
+    const uid =
+      typeof window !== "undefined"
+        ? window.sessionStorage.getItem("sr_uid") ||
+          (() => {
+            const generated = "buyer-" + Math.random().toString(36).slice(2, 8);
+            window.sessionStorage.setItem("sr_uid", generated);
+            return generated;
+          })()
+        : "guest";
 
     async function tryLiveQueue() {
       try {
         const res = await fetch(`${API_BASE}/api/v1/events/${id}/queue/join`, {
           method: "POST",
-          headers: { "X-User-ID": userId },
+          headers: { "X-User-ID": uid },
           signal: AbortSignal.timeout(1000),
         });
         if (!res.ok) return false;
@@ -49,7 +53,7 @@ export default function WaitingRoomPage() {
         const poll = setInterval(async () => {
           try {
             const res = await fetch(`${API_BASE}/api/v1/events/${id}/queue/status`, {
-              headers: { "X-User-ID": userId },
+              headers: { "X-User-ID": uid },
             });
             if (!res.ok) return;
             const d = await res.json();
@@ -62,13 +66,12 @@ export default function WaitingRoomPage() {
               clearInterval(poll);
             }
           } catch {
-            // Ignore transient poll errors
+            // Keep polling on transient network errors
           }
         }, 1500);
         return () => clearInterval(poll);
       }
 
-      // Sandbox simulation: advance FIFO queue briskly so reviewers feel the flow.
       const sim = setInterval(() => {
         setPosition((prev) => {
           const next = Math.max(0, prev - 14);
@@ -90,77 +93,108 @@ export default function WaitingRoomPage() {
   }, [id]);
 
   const admitted = Boolean(token);
-  const progress = admitted ? 100 : Math.min(96, Math.max(10, Math.round(((42 - position) / 42) * 100)));
+  const blocks = 12;
+  const filledBlocks = admitted ? blocks : Math.max(1, Math.round(((42 - position) / 42) * blocks));
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-5 py-12">
-      <div className="mb-6 flex items-center justify-between">
-        <Link href="/" className="font-mono text-xs text-[#8E8E98] transition hover:text-white">
-          ← Back to events
-        </Link>
-        <span className="rounded-full border border-[#24242B] bg-[#111114] px-2.5 py-0.5 font-mono text-xs text-[#A1A1AA]">
-          {mode === "live" ? "Redis FIFO Queue" : "Sandbox FIFO Simulation"}
-        </span>
-      </div>
-
-      <section className="rounded-2xl border border-[#24242B] bg-[#111114] p-7 sm:p-9">
-        <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[#4ADE80]">
-          <span className={`h-2 w-2 rounded-full ${admitted ? "bg-[#22C55E]" : "animate-pulse bg-[#F59E0B]"}`} />
-          {admitted ? "Admission Token Issued" : "Virtual Waiting Room"}
+    <div className="min-h-screen">
+      <header className="wf-band-ink border-b-2 border-[var(--color-ink)]">
+        <div className="wf-container flex h-16 items-center justify-between">
+          <Link href="/" className="text-base font-extrabold text-[var(--color-paper)]">
+            SeatRush
+          </Link>
+          <span className="text-xs font-medium text-[var(--color-rule)]">
+            {mode === "live" ? "Redis FIFO queue" : "Sandbox FIFO simulation"}
+          </span>
         </div>
+      </header>
 
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-          {admitted ? "You're in. Head to the seat map." : "You're in line for seats."}
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#A1A1AA]">
-          {admitted
-            ? "Your short-lived HMAC Admission Token binds this session to the event and unlocks atomic seat holds."
-            : "Do not refresh — positions are assigned strictly FIFO using Redis sorted sets to stop queue bypass and flooding."}
-        </p>
+      <main className="wf-container flex min-h-[calc(100vh-4rem)] flex-col justify-center py-12">
+        <div className="mx-auto w-full max-w-2xl">
+          <Link href="/" className="mb-5 inline-block text-xs font-medium underline underline-offset-4 hover:text-[var(--color-accent)]">
+            Back to sale board
+          </Link>
 
-        <div className="mt-7 grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-[#24242B] bg-[#17171C] p-4">
-            <div className="font-mono text-xs text-[#8E8E98]">Your Position</div>
-            <div className="mt-1 font-mono text-3xl font-semibold text-white">
-              {admitted ? "ADMITTED" : `#${position}`}
+          <section className="wf-plate" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center justify-between border-b-2 border-[var(--color-ink)] px-6 py-4">
+              <span className="text-sm font-extrabold">Virtual waiting room</span>
+              <span
+                className="px-2.5 py-1 text-xs font-extrabold"
+                style={{
+                  background: admitted ? "var(--color-accent)" : "var(--color-accent-2)",
+                  color: admitted ? "var(--color-accent-ink)" : "var(--color-ink)",
+                }}
+              >
+                {admitted ? "Admitted" : "In queue"}
+              </span>
             </div>
-          </div>
-          <div className="rounded-xl border border-[#24242B] bg-[#17171C] p-4">
-            <div className="font-mono text-xs text-[#8E8E98]">Queue Size</div>
-            <div className="mt-1 font-mono text-3xl font-semibold text-white">{total}</div>
-          </div>
-        </div>
 
-        <div className="mt-6">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#1F1F26]">
-            <div
-              className="h-full rounded-full bg-[#22C55E] transition-all duration-500"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <div className="mt-2 flex justify-between font-mono text-xs text-[#71717A]">
-            <span>{admitted ? "Verified" : "Waiting for next batch..."}</span>
-            <span>{progress}%</span>
-          </div>
-        </div>
+            <div className="p-6 sm:p-8">
+              <h1 className="text-3xl font-extrabold leading-tight tracking-[var(--tracking-display)] sm:text-4xl">
+                {admitted ? "Gate open. Proceed to seats." : "Hold your place in line."}
+              </h1>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--color-ink-2)]">
+                {admitted
+                  ? "Your signed Admission Token binds this session to the event and unlocks atomic seat holds."
+                  : "Positions advance strictly FIFO from Redis sorted sets so bots cannot bypass the queue."}
+              </p>
 
-        {token && (
-          <div className="mt-6 rounded-lg border border-[#22C55E]/30 bg-[#22C55E]/10 p-3 font-mono text-xs text-[#86EFAC] break-all">
-            token: {token}
-          </div>
-        )}
+              <div className="mt-7 grid grid-cols-2">
+                <div className="wf-plate-ink p-5">
+                  <div className="text-xs text-[var(--color-rule)]">Queue position</div>
+                  <div className="mt-1 text-3xl wf-figure-amber sm:text-4xl">
+                    {admitted ? "GATE 1" : `#${position}`}
+                  </div>
+                </div>
+                <div className="wf-plate -ml-[2px] p-5">
+                  <div className="text-xs text-[var(--color-muted)]">Waiting total</div>
+                  <div className="mt-1 text-3xl font-extrabold sm:text-4xl">{total}</div>
+                </div>
+              </div>
 
-        <div className="mt-7 flex gap-3">
-          <button
-            type="button"
-            disabled={!admitted}
-            onClick={() => router.push(`/events/${id}`)}
-            className="w-full rounded-lg bg-[#22C55E] px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#4ADE80] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {admitted ? "Select Seats Now →" : "Waiting for Admission Token..."}
-          </button>
+              {/* Discrete departure-board progress blocks */}
+              <div className="mt-7" aria-label="Queue progress">
+                <div className="grid grid-cols-12 gap-1">
+                  {Array.from({ length: blocks }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-3 border-2 border-[var(--color-ink)]"
+                      style={{
+                        background:
+                          idx < filledBlocks
+                            ? admitted
+                              ? "var(--color-accent)"
+                              : "var(--color-ink)"
+                            : "transparent",
+                      }}
+                    />
+                  ))}
+                </div>
+                <div className="mt-2 flex justify-between text-xs text-[var(--color-muted)]">
+                  <span>{admitted ? "Token verified" : "Waiting for next admission batch"}</span>
+                  <span>{Math.round((filledBlocks / blocks) * 100)}%</span>
+                </div>
+              </div>
+
+              {token && (
+                <div className="mt-6 border-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] p-3 text-xs break-all">
+                  <span className="font-extrabold">Admission token: </span>
+                  <span>{token}</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={!admitted}
+                onClick={() => router.push(`/events/${id}`)}
+                className="wf-btn wf-btn-primary mt-7 w-full"
+              >
+                {admitted ? "Select seats now" : "Waiting for token"}
+              </button>
+            </div>
+          </section>
         </div>
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }

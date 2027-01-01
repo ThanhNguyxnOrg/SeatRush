@@ -1,22 +1,23 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Chivo_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const chivoMono = Chivo_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "800"],
+  variable: "--font-chivo-mono",
+});
 
 export const metadata: Metadata = {
-  title: "SeatRush — High-Concurrency Event Ticketing & Reservation Engine",
+  title: "SeatRush — High-Concurrency Event Ticketing Engine",
   description:
-    "Open-source ticketing engine in Go using PostgreSQL atomic reservations, a Redis FIFO waiting room, and NATS JetStream workers to prevent overselling.",
+    "Open-source ticketing engine in Go using PostgreSQL atomic reservations, a Redis FIFO waiting room, and NATS JetStream recovery workers.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
-      <body className="min-h-screen bg-[#09090B] font-sans text-[#F4F4F5] antialiased">
-        {children}
-      </body>
+    <html lang="en" className={chivoMono.variable}>
+      <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
 }

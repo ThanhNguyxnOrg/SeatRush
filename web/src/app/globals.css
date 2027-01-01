@@ -1,22 +1,194 @@
-@import "tailwindcss";
+/* Hallmark v2.0.0 · theme: wayfind (platform) · genre: modern-minimal · redesign: full */
+/* Critique: replaced generic dark rounded SaaS cards with cool grey architectural signage, Chivo Mono, 2px ink borders, cobalt live actions, and amber figures on ink. */
+/* waive 64: Chivo Mono is Wayfind's deliberate material face across the entire departure-board interface. */
 
-:root {
-  color-scheme: dark;
-  --bg: #09090b;
-  --surface: #111114;
-  --surface-raised: #17171c;
-  --border: #24242b;
-  --ink: #f4f4f5;
-  --muted: #8e8e98;
-  --seat-available: #22c55e;
-  --seat-selected: #fafafa;
-  --seat-held: #f59e0b;
-  --seat-sold: #27272a;
-}
+@import "tailwindcss";
+@import "./tokens.css";
 
 html,
 body {
-  background-color: var(--bg);
-  color: var(--ink);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  overflow-x: clip;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--color-ink-2) var(--color-paper-2);
+}
+
+::selection {
+  background: var(--color-accent-2);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.wf-container {
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .wf-container {
+    padding-inline: 2rem;
+  }
+}
+
+.wf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-ink);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1);
+}
+
+.wf-btn:hover:not(:disabled) {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.wf-btn:active:not(:disabled),
+.wf-cell:active,
+.wf-seat:active:not([data-state="sold"]):not([data-state="held"]) {
+  transform: translateY(1px);
+}
+
+.wf-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.wf-btn-primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.wf-btn-primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+}
+
+.wf-btn-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  background: transparent;
+}
+
+.wf-btn-danger:hover:not(:disabled) {
+  background: var(--color-danger);
+  color: var(--color-accent-ink);
+}
+
+.wf-plate {
+  border: var(--rule-bar) solid var(--color-ink);
+  background: var(--color-paper-3);
+  border-radius: var(--radius-card);
+}
+
+.wf-plate-ink {
+  border: var(--rule-bar) solid var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: var(--radius-card);
+}
+
+.wf-band-ink {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.wf-figure-amber {
+  color: var(--color-accent-2);
+  font-weight: 800;
+}
+
+.wf-cell-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+.wf-cell {
+  border: var(--rule-bar) solid var(--color-ink);
+  margin-left: -2px;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1);
+}
+
+.wf-cell:first-child {
+  margin-left: 0;
+}
+
+.wf-cell[data-active="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 800;
+}
+
+.wf-seat {
+  height: 1.65rem;
+  width: 1.65rem;
+  border-radius: 0;
+  border: var(--rule-bar) solid var(--color-ink);
+  font-size: 0.625rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1);
+}
+
+.wf-seat[data-state="available"] {
+  background: var(--color-paper-3);
+  border-color: var(--color-accent);
+}
+
+.wf-seat[data-state="available"]:hover {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.wf-seat[data-state="selected"] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-accent-2);
+}
+
+.wf-seat[data-state="held"] {
+  background: var(--color-accent-2);
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+  cursor: not-allowed;
+}
+
+.wf-seat[data-state="sold"] {
+  background: var(--color-paper-2);
+  border-color: var(--color-rule);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
