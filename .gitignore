@@ -1,0 +1,32 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Binaries & build artifacts
+/bin/
+/dist/
+*.exe
+*.out
+*.test
+coverage.txt
+
+# Node / Next.js
+web/node_modules/
+web/.next/
+web/out/
+web/.turbo/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Internal planning & working notes (local only, not product core)
+/tasks/
+/spec/
+/SPEC.md
+/docs/superpowers/
+/docs/marketing/
+/docs/research/
