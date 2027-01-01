@@ -140,7 +140,7 @@ export default function EventSeatMapPage() {
       return;
     }
 
-    const fakeId = "res_" + Math.random().toString(36).slice(2, 10);
+    const fakeId = "res_" + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
     setHoldId(fakeId);
     setSecondsLeft(90);
     setStatus("held");

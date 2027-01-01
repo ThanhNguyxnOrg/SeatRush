@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"time"
@@ -43,8 +44,8 @@ func Load() (Config, error) {
 		LogLevel:             getEnv("LOG_LEVEL", "info"),
 		ShutdownTimeout:      getDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 		DatabaseURL:          getEnv("DATABASE_URL", "postgres://seatrush:seatrush@localhost:5432/seatrush?sslmode=disable"),
-		DBMaxConNS:           int32(getInt("DB_MAX_CONNS", 40)),
-		DBMinConNS:           int32(getInt("DB_MIN_CONNS", 5)),
+		DBMaxConNS:           getInt32("DB_MAX_CONNS", 40),
+		DBMinConNS:           getInt32("DB_MIN_CONNS", 5),
 		RedisAddr:            getEnv("REDIS_ADDR", "localhost:6379"),
 		RedisPassword:        getEnv("REDIS_PASSWORD", ""),
 		RedisDB:              getInt("REDIS_DB", 0),
@@ -91,6 +92,18 @@ func getInt(key string, fallback int) int {
 		return fallback
 	}
 	return n
+}
+
+func getInt32(key string, fallback int32) int32 {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.ParseInt(v, 10, 32)
+	if err != nil || n < 0 || n > math.MaxInt32 {
+		return fallback
+	}
+	return int32(n)
 }
 
 func getDuration(key string, fallback time.Duration) time.Duration {

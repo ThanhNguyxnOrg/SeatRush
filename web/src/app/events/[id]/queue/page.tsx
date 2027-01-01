@@ -22,7 +22,7 @@ export default function WaitingRoomPage() {
       typeof window !== "undefined"
         ? window.sessionStorage.getItem("sr_uid") ||
           (() => {
-            const generated = "buyer-" + Math.random().toString(36).slice(2, 8);
+            const generated = "buyer-" + crypto.randomUUID().slice(0, 8);
             window.sessionStorage.setItem("sr_uid", generated);
             return generated;
           })()
@@ -79,7 +79,7 @@ export default function WaitingRoomPage() {
         setPosition((prev) => {
           const next = Math.max(0, prev - 14);
           if (next === 0) {
-            const tok = "adm_sandbox_" + Math.random().toString(36).slice(2, 12);
+            const tok = "adm_sandbox_" + crypto.randomUUID().replace(/-/g, "").slice(0, 12);
             setToken(tok);
             if (typeof window !== "undefined") sessionStorage.setItem("sr_token", tok);
             clearInterval(sim);
